@@ -1,0 +1,17 @@
+FROM --platform=$BUILDPLATFORM golang:1.24 AS builder
+
+WORKDIR /workspace
+ARG GOPROXY
+ARG TARGETOS
+ARG TARGETARCH
+COPY go.mod go.sum ./
+RUN GOPROXY=$GOPROXY go mod download
+COPY cmd/crd-upgrade/ cmd/crd-upgrade/
+COPY pkg/crds/ pkg/crds/
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -o /crd-upgrade ./cmd/crd-upgrade
+
+FROM gcr.io/distroless/static:nonroot
+WORKDIR /
+COPY --from=builder --chmod=0555 /crd-upgrade /crd-upgrade
+USER 65534:65534
+CMD ["/crd-upgrade"]
