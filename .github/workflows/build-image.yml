@@ -42,3 +42,13 @@ jobs:
             make -e TAG=latest docker-build
             make -e TAG=latest docker-push
           fi
+
+      - name: Build and Push CRD Hook (amd64/arm64)
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "${{ github.event.ref }}" == refs/tags/v* ]]; then
+            make -e TAG="${TAG}" docker-buildx-multi-arch-crds-push
+          else
+            make -e TAG=latest docker-buildx-multi-arch-crds-push
+          fi
